@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CoffeeController;
 use App\Http\Controllers\Api\HealthCheckController;
+use App\Http\Controllers\Api\StockMovementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,4 +28,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Coffee Resource CRUD
     Route::apiResource('coffees', CoffeeController::class);
+
+    // Stock Movements (KEPL Pertemuan 11b)
+    Route::get('/coffees/{coffee}/movements', [StockMovementController::class, 'index'])->name('api.coffees.movements.index');
+    Route::post('/coffees/{coffee}/movements', [StockMovementController::class, 'store'])->name('api.coffees.movements.store');
 });

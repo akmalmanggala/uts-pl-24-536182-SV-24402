@@ -184,6 +184,14 @@
               </td>
               <td class="text-right">
                 <div class="action-buttons">
+                  <button @click="openMovementModal(coffee)" class="btn-action movement" title="Mutasi Stok">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="17 1 21 5 17 9"></polyline>
+                      <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                      <polyline points="7 23 3 19 7 15"></polyline>
+                      <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                    </svg>
+                  </button>
                   <button @click="openEditModal(coffee)" class="btn-action edit" title="Edit Kopi">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -298,13 +306,109 @@
         </div>
       </div>
     </div>
+
+    <!-- Stock Movements Modal Dialog (KEPL Pertemuan 11b) -->
+    <div v-if="isMovementModalOpen" class="modal-backdrop">
+      <div class="modal-card movement-card">
+        <div class="modal-header">
+          <div>
+            <h3>Mutasi Stok: {{ selectedCoffeeForMovement?.name }}</h3>
+            <span class="movement-subtitle">
+              SKU: {{ selectedCoffeeForMovement?.sku }} &bull; Stok Saat Ini:
+              <strong>{{ selectedCoffeeForMovement?.stock }} pcs</strong>
+            </span>
+          </div>
+          <button @click="closeMovementModal" class="btn-close">&times;</button>
+        </div>
+
+        <div v-if="movementErrors.length" class="modal-errors">
+          <ul>
+            <li v-for="(err, idx) in movementErrors" :key="idx">{{ err }}</li>
+          </ul>
+        </div>
+
+        <form @submit.prevent="submitMovement" class="modal-form">
+          <div class="form-row">
+            <div class="form-group flex-2">
+              <label>Kode Referensi (Unik) *</label>
+              <input
+                v-model="movementForm.reference_code"
+                type="text"
+                placeholder="Contoh: MOV-2026-001"
+                required
+              />
+            </div>
+            <div class="form-group flex-1">
+              <label>Tipe Mutasi *</label>
+              <select v-model="movementForm.type" required>
+                <option value="in">Stok Masuk (IN)</option>
+                <option value="out">Stok Keluar (OUT)</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Jumlah (pcs) *</label>
+              <input v-model.number="movementForm.quantity" type="number" min="1" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Catatan / Alasan (Wajib jika OUT &ge; 50 pcs)</label>
+            <input
+              v-model="movementForm.notes"
+              type="text"
+              placeholder="Contoh: Hasil sangrai batch pagi / Pengiriman kafe mitra"
+            />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" @click="closeMovementModal" class="btn-secondary">Tutup</button>
+            <button type="submit" class="btn-primary" :disabled="movementSubmitting">
+              <span v-if="movementSubmitting" class="spinner"></span>
+              <span v-else>Simpan Mutasi Stok</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="movement-history">
+          <h4>Riwayat Mutasi Terbaru</h4>
+          <div v-if="movementLoading" class="movement-empty">Memuat riwayat mutasi...</div>
+          <div v-else-if="movements.length === 0" class="movement-empty">
+            Belum ada riwayat mutasi stok untuk kopi ini.
+          </div>
+          <table v-else class="movement-table">
+            <thead>
+              <tr>
+                <th>Kode Ref</th>
+                <th>Tipe</th>
+                <th>Qty</th>
+                <th>Catatan</th>
+                <th>Operator</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in movements" :key="item.id">
+                <td><span class="sku-badge">{{ item.reference_code }}</span></td>
+                <td>
+                  <span :class="['movement-pill', item.type === 'in' ? 'pill-in' : 'pill-out']">
+                    {{ item.type.toUpperCase() }}
+                  </span>
+                </td>
+                <td><strong>{{ item.type === 'in' ? '+' : '-' }}{{ item.quantity }}</strong></td>
+                <td>{{ item.notes || '-' }}</td>
+                <td>{{ item.user?.name || '-' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '../services/api';
+import api, { getStockMovements, createStockMovement } from '../services/api';
 
 const router = useRouter();
 
@@ -338,6 +442,20 @@ const form = ref({
 const isDeleteModalOpen = ref(false);
 const coffeeToDelete = ref(null);
 const deleteSubmitting = ref(false);
+
+// Stock Movements Modal states (KEPL Pertemuan 11b)
+const isMovementModalOpen = ref(false);
+const selectedCoffeeForMovement = ref(null);
+const movements = ref([]);
+const movementLoading = ref(false);
+const movementSubmitting = ref(false);
+const movementErrors = ref([]);
+const movementForm = ref({
+  reference_code: '',
+  type: 'in',
+  quantity: 10,
+  notes: '',
+});
 
 // Formatters & Computeds
 const formatCurrency = (val) => {
@@ -480,6 +598,74 @@ const confirmDelete = async () => {
     showToast('Gagal menghapus produk.', 'error');
   } finally {
     deleteSubmitting.value = false;
+  }
+};
+
+const generateReferenceCode = () => {
+  const rand = Math.floor(100 + Math.random() * 900);
+  return `MOV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${rand}`;
+};
+
+const fetchMovements = async (coffeeId) => {
+  movementLoading.value = true;
+  try {
+    const res = await getStockMovements(coffeeId);
+    movements.value = res.data.data || [];
+    if (res.data.coffee && selectedCoffeeForMovement.value) {
+      selectedCoffeeForMovement.value = {
+        ...selectedCoffeeForMovement.value,
+        stock: res.data.coffee.stock,
+      };
+    }
+  } catch (err) {
+    showToast('Gagal memuat riwayat mutasi stok.', 'error');
+  } finally {
+    movementLoading.value = false;
+  }
+};
+
+const openMovementModal = async (coffee) => {
+  selectedCoffeeForMovement.value = { ...coffee };
+  movementErrors.value = [];
+  movementForm.value = {
+    reference_code: generateReferenceCode(),
+    type: 'in',
+    quantity: 10,
+    notes: '',
+  };
+  isMovementModalOpen.value = true;
+  await fetchMovements(coffee.id);
+};
+
+const closeMovementModal = () => {
+  isMovementModalOpen.value = false;
+};
+
+const submitMovement = async () => {
+  if (!selectedCoffeeForMovement.value) return;
+  movementSubmitting.value = true;
+  movementErrors.value = [];
+
+  try {
+    const res = await createStockMovement(selectedCoffeeForMovement.value.id, movementForm.value);
+    showToast(res.data.message || 'Mutasi stok berhasil dicatat.');
+    movementForm.value = {
+      reference_code: generateReferenceCode(),
+      type: movementForm.value.type,
+      quantity: 10,
+      notes: '',
+    };
+    await Promise.all([fetchCoffees(), fetchMovements(selectedCoffeeForMovement.value.id)]);
+  } catch (err) {
+    if (err.response && err.response.status === 422) {
+      const errors = err.response.data.errors || {};
+      movementErrors.value = Object.values(errors).flat();
+      showToast(err.response.data.message || 'Mutasi ditolak aturan validasi (422).', 'error');
+    } else {
+      showToast('Gagal menyimpan mutasi stok.', 'error');
+    }
+  } finally {
+    movementSubmitting.value = false;
   }
 };
 
@@ -1117,6 +1303,84 @@ onMounted(() => {
   animation: spin 0.8s linear infinite;
   display: inline-block;
   margin-bottom: 8px;
+}
+
+.btn-action.movement {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.btn-action.movement:hover {
+  background: #d1fae5;
+}
+
+.movement-card {
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.movement-subtitle {
+  display: block;
+  font-size: 12px;
+  color: #6b5c50;
+  margin-top: 2px;
+}
+
+.movement-history {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #ece4dc;
+}
+
+.movement-history h4 {
+  font-size: 14px;
+  color: #231709;
+  margin-bottom: 10px;
+}
+
+.movement-empty {
+  font-size: 13px;
+  color: #7c6f64;
+  text-align: center;
+  padding: 16px 0;
+}
+
+.movement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.movement-table th,
+.movement-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f1eae2;
+  text-align: left;
+}
+
+.movement-table th {
+  background: #faf7f4;
+  color: #5c4a3a;
+  font-weight: 700;
+}
+
+.movement-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pill-in {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pill-out {
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 @keyframes spin {
