@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Coffee extends Model
 {
@@ -41,4 +42,12 @@ class Coffee extends Model
         'price' => 'integer',
         'stock' => 'integer',
     ];
+
+    /**
+     * Get all stock movements recorded for this coffee.
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }

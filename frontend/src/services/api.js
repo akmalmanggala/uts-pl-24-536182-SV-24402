@@ -41,4 +41,9 @@ api.interceptors.response.use(
   }
 );
 
+export const getStockMovements = (coffeeId) => api.get(`/coffees/${coffeeId}/movements`);
+
+export const createStockMovement = (coffeeId, payload) =>
+  api.post(`/coffees/${coffeeId}/movements`, payload);
+
 export default api;
