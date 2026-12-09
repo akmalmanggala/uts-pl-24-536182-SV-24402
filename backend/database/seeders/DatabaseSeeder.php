@@ -14,14 +14,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create Admin User for Sanctum Authentication
-        User::firstOrCreate(
-            ['email' => 'admin@kopinusantara.id'],
-            [
-                'name'     => 'Akmal Manggala Putra (Roaster Admin)',
-                'password' => Hash::make('password123'),
-            ]
-        );
+        $adminPassword = env('ADMIN_SEED_PASSWORD');
+
+        if (!empty($adminPassword)) {
+            // Create Admin User for Sanctum Authentication using env-provided credential
+            User::firstOrCreate(
+                ['email' => 'admin@kopinusantara.id'],
+                [
+                    'name'     => 'Akmal Manggala Putra (Roaster Admin)',
+                    'password' => Hash::make($adminPassword),
+                ]
+            );
+        } elseif ($this->command) {
+            $this->command->warn('ADMIN_SEED_PASSWORD not set; skipping default admin user seed.');
+        }
 
         $this->call([
             CoffeeSeeder::class,
