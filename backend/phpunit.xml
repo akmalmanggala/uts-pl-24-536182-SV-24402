@@ -18,7 +18,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
-        <env name="APP_KEY" value="base64:7K5pI0hL8Z2PqM9V5bB3cN4eE6fG7hH8jJ9kL0mN1oP="/>
+        <env name="APP_KEY" value="base64:dGVzdC1vbmx5LWFwcC1rZXktZm9yLXBocHVuaXQtY2k="/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

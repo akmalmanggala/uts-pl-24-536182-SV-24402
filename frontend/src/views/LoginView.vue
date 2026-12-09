@@ -76,8 +76,8 @@ import api from '../services/api';
 
 const router = useRouter();
 
-const email = ref('admin@kopinusantara.id');
-const password = ref('password123');
+const email = ref('');
+const password = ref('');
 const loading = ref(false);
 const errorMessage = ref('');
 
