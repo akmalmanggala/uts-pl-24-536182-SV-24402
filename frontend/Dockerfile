@@ -33,7 +33,7 @@ RUN rm -rf /usr/share/nginx/html/* && \
     mkdir -p /var/cache/nginx /var/log/nginx /etc/nginx/conf.d && \
     touch /tmp/nginx.pid && \
     chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /tmp/nginx.pid && \
-    sed -i 's|/var/run/nginx.pid|/tmp/nginx.pid|g' /etc/nginx/nginx.conf && \
+    sed -i -E 's|(/var)?/run/nginx\.pid|/tmp/nginx.pid|g' /etc/nginx/nginx.conf && \
     sed -i '/^user\s/d' /etc/nginx/nginx.conf
 
 # Copy built static artifacts owned by non-root nginx user (no node_modules!)
