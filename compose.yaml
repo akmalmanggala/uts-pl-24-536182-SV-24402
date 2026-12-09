@@ -37,7 +37,7 @@ services:
     container_name: uts-kopi-backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       APP_NAME: "${APP_NAME:-Kopi Nusantara API}"
       APP_ENV: "${APP_ENV:-production}"
@@ -85,7 +85,7 @@ services:
     container_name: uts-kopi-frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:8080"
     depends_on:
       - backend
     networks:
@@ -103,8 +103,6 @@ services:
     image: prom/prometheus:v3.0.0
     container_name: uts-kopi-prometheus
     restart: unless-stopped
-    ports:
-      - "9090:9090"
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
@@ -129,7 +127,7 @@ services:
     container_name: uts-kopi-grafana
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-kopi_ops_admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in .env}
@@ -154,8 +152,6 @@ services:
     container_name: uts-kopi-cadvisor
     restart: unless-stopped
     privileged: true
-    ports:
-      - "8080:8080"
     command:
       - "--docker_only=true"
       - "--housekeeping_interval=5s"
@@ -179,8 +175,6 @@ services:
     image: prom/node-exporter:v1.8.2
     container_name: uts-kopi-node-exporter
     restart: unless-stopped
-    ports:
-      - "9100:9100"
     networks:
       - kopi-network
     logging:
