@@ -31,7 +31,7 @@ Proyek ini mengimplementasikan konsep monorepo dengan pemisahan tanggung jawab y
 - Docker Engine & Docker Compose (v28+)
 
 ### Langkah Cepat
-1. Salin berkas lingkungan:
+1. Salin berkas lingkungan dan isi nilai rahasia (`APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `ADMIN_SEED_PASSWORD`, `GF_SECURITY_ADMIN_PASSWORD`) pada `.env`:
    ```bash
    cp .env.example .env
    ```
@@ -42,6 +42,6 @@ Proyek ini mengimplementasikan konsep monorepo dengan pemisahan tanggung jawab y
 3. Akses aplikasi:
    - **Frontend Vue 3**: `http://localhost:3000`
    - **Backend API (FrankenPHP)**: `http://localhost:8000/api`
-   - **Kredensial Default Admin**:
-     - Email: `admin@kopicraft.id`
-     - Password: `password123`
+   - **Akun Admin Seeder**:
+     - Email: `admin@kopinusantara.id`
+     - Password: sesuai nilai `ADMIN_SEED_PASSWORD` di `.env`

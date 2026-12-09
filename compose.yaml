@@ -7,16 +7,16 @@ services:
     container_name: uts-kopi-db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_kopi_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ${DB_DATABASE:-kopi_db}
       MYSQL_USER: ${DB_USERNAME:-kopi_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-kopi_secret_pass}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     volumes:
       - db_data:/var/lib/mysql
     networks:
       - kopi-network
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_kopi_secret"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h localhost -u root"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -37,15 +37,15 @@ services:
     container_name: uts-kopi-backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       APP_NAME: "${APP_NAME:-Kopi Nusantara API}"
       APP_ENV: "${APP_ENV:-production}"
-      APP_KEY: "${APP_KEY:-base64:7K5pI0hL8Z2PqM9V5bB3cN4eE6fG7hH8jJ9kL0mN1oP=}"
+      APP_KEY: "${APP_KEY:?Set APP_KEY in .env}"
       APP_DEBUG: "${APP_DEBUG:-false}"
       APP_URL: "${APP_URL:-http://localhost:8000}"
       LOG_CHANNEL: stdout
-      LOG_LEVEL: debug
+      LOG_LEVEL: info
       CACHE_STORE: file
       CACHE_DRIVER: file
       DB_CONNECTION: mysql
@@ -53,7 +53,8 @@ services:
       DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-kopi_db}
       DB_USERNAME: ${DB_USERNAME:-kopi_user}
-      DB_PASSWORD: ${DB_PASSWORD:-kopi_secret_pass}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      ADMIN_SEED_PASSWORD: "${ADMIN_SEED_PASSWORD:-}"
       RUN_MIGRATIONS: "true"
     depends_on:
       db:
@@ -84,7 +85,7 @@ services:
     container_name: uts-kopi-frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:8080"
     depends_on:
       - backend
     networks:
@@ -102,8 +103,6 @@ services:
     image: prom/prometheus:v3.0.0
     container_name: uts-kopi-prometheus
     restart: unless-stopped
-    ports:
-      - "9090:9090"
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
@@ -128,10 +127,10 @@ services:
     container_name: uts-kopi-grafana
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-kopi_ops_admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in .env}
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - grafana_data:/var/lib/grafana
@@ -153,8 +152,6 @@ services:
     container_name: uts-kopi-cadvisor
     restart: unless-stopped
     privileged: true
-    ports:
-      - "8080:8080"
     command:
       - "--docker_only=true"
       - "--housekeeping_interval=5s"
@@ -178,8 +175,6 @@ services:
     image: prom/node-exporter:v1.8.2
     container_name: uts-kopi-node-exporter
     restart: unless-stopped
-    ports:
-      - "9100:9100"
     networks:
       - kopi-network
     logging:

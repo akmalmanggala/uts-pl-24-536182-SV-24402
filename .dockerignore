@@ -1,0 +1,13 @@
+.git
+.github
+.gitignore
+.env
+.env.*
+*.env
+**/node_modules
+**/vendor
+**/dist
+**/tests
+**/*.test.*
+**/*.spec.*
+**/*.md
